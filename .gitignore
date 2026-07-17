@@ -1,0 +1,8 @@
+*.db
+*.db.bak*
+__pycache__/
+*.pyc
+cloudflared-https.log
+gastos_chart.png
+.tunnel-url
+.https-tunnel-url

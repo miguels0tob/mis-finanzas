@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo de Efectivo</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px;-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#e1e1e6;min-height:100vh;padding:0 0 3rem;-webkit-font-smoothing:antialiased}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;max-width:1280px;margin:0 auto;padding:.7rem 1.25rem}
+  .topbar h1{font-size:1.1rem;font-weight:600;letter-spacing:-.03em;color:#e1e1e6}
+  .topbar h1 span{color:#6C63FF}
+  .top-nav{display:flex;gap:.35rem}
+  .top-nav a{color:#888;text-decoration:none;padding:.45rem 1rem;border-radius:9999px;font-size:.78rem;font-weight:500;transition:all .15s}
+  .top-nav a:hover{color:#e1e1e6;background:rgba(255,255,255,.06)}
+  .top-nav a.active{color:#fff;background:rgba(108,99,255,.18)}
+
+  .container{max-width:1280px;margin:1rem auto 0;padding:0 1.25rem;display:grid;grid-template-columns:1fr 1.6fr;gap:1rem;align-items:start}
+
+  .card{background:#14141f;border-radius:20px;padding:1rem}
+  .card-title{font-size:.7rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.65rem;display:flex;align-items:center;gap:.45rem}
+  .card-title span{flex:1;height:1px;background:rgba(255,255,255,.05)}
+
+  .hero{background:linear-gradient(145deg,#14141f,#1a1a2e);border-radius:20px;padding:1.25rem;position:relative;overflow:hidden;grid-column:1/-1}
+  .hero::after{content:'';position:absolute;top:-30%;right:-15%;width:200px;height:200px;background:radial-gradient(circle,rgba(108,99,255,.1),transparent 70%);border-radius:50%}
+  .hero-label{font-size:.65rem;text-transform:uppercase;color:#666;letter-spacing:.08em;font-weight:500}
+  .hero-amount{font-size:2.6rem;font-weight:800;letter-spacing:-.04em;margin:.15rem 0;position:relative}
+  .hero-sub{font-size:.75rem;color:#555}
+  .hero-footer{display:flex;gap:2rem;margin-top:.5rem;padding-top:.5rem;border-top:1px solid rgba(255,255,255,.05);font-size:.75rem;color:#666}
+
+  .timeline{grid-column:1;margin-top:0}
+  .tl-header{font-size:.78rem;font-weight:600;color:#888;margin-bottom:.5rem}
+  .tl-item{display:flex;align-items:center;gap:.55rem;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem;cursor:pointer}
+  .tl-item:last-child{border:0}
+  .tl-icon{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0}
+  .tl-info{flex:1;min-width:0}
+  .tl-title{font-weight:600;font-size:.8rem}
+  .tl-date{font-size:.62rem;color:#555;margin-top:2px}
+  .tl-amount{font-weight:700;font-size:.8rem;white-space:nowrap}
+  .tl-amount.plus{color:#00E676}
+  .tl-amount.minus{color:#FF5252}
+
+  .chart-card{grid-column:1;border-radius:20px;background:#14141f;padding:.75rem;margin-top:0}
+  .chart-wrap{height:180px}
+
+  .calendar-card{grid-column:2;grid-row:2/span 3;border-radius:24px;background:rgba(20,20,31,.55);border:1px solid rgba(255,255,255,.04);padding:1rem;margin-top:0}
+
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem}
+  .nav button{background:0;border:1px solid rgba(255,255,255,.1);color:#aaa;width:36px;height:36px;border-radius:9999px;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s}
+  .nav button:active{background:rgba(255,255,255,.08)}
+  .nav .mes{font-weight:600;font-size:.9rem}
+
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-header{text-align:center;font-size:.6rem;color:#444;padding:.3rem 0;text-transform:uppercase;font-weight:600}
+  .cal-day{aspect-ratio:1;border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;transition:all .1s;min-height:48px;border:1px solid transparent}
+  .cal-day:hover{background:rgba(255,255,255,.04)}
+  .cal-day .num{font-size:.72rem;font-weight:600;margin-top:2px}
+  .cal-day .saldo-mini{font-size:.5rem;font-weight:700;margin-top:auto;margin-bottom:2px;line-height:1}
+  .cal-day.verde{background:rgba(0,230,118,.08)}.cal-day.verde .num{color:#00E676}
+  .cal-day.amarillo{background:rgba(255,214,0,.06)}.cal-day.amarillo .num{color:#FFD600}
+  .cal-day.naranja{background:rgba(255,145,0,.06)}.cal-day.naranja .num{color:#FF9100}
+  .cal-day.rojo{background:rgba(255,82,82,.1)}.cal-day.rojo .num{color:#FF5252}
+  .cal-day.futuro{opacity:.35}
+  .cal-day.hoy{border-color:#6C63FF;border-width:2px;border-radius:14px}
+  .cal-day.hoy .num{color:#6C63FF;font-size:.82rem}
+  .cal-day .dots{display:flex;gap:2px;margin-top:1px}
+  .cal-day .dots span{width:3px;height:3px;border-radius:50%}
+
+  .legends{display:flex;gap:.7rem;flex-wrap:wrap;font-size:.62rem;color:#555;margin-top:.5rem;grid-column:2;justify-content:flex-start}
+
+  .detalle-modal{display:none;position:fixed;bottom:0;left:0;right:0;background:#1a1a2e;border-radius:20px 20px 0 0;padding:1.2rem 1rem 1.5rem;z-index:100;box-shadow:0 -4px 30px rgba(0,0,0,.6);animation:slideUp .25s ease}
+  .detalle-modal.mostrar{display:block}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .detalle-modal .handle{width:36px;height:4px;background:rgba(255,255,255,.08);border-radius:99px;margin:0 auto .6rem}
+  .detalle-modal .dm-fecha{font-size:.78rem;color:#888}
+  .detalle-modal .dm-saldo{font-size:1.8rem;font-weight:800;margin:.2rem 0}
+  .detalle-modal .dm-eventos{margin-top:.5rem}
+  .detalle-modal .dm-eventos div{display:flex;justify-content:space-between;padding:.3rem 0;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.04)}
+  .detalle-modal .dm-cerrar{width:100%;padding:.55rem;margin-top:.7rem;background:rgba(255,255,255,.06);border:0;border-radius:9999px;color:#888;font-size:.8rem;cursor:pointer;font-weight:500}
+
+  .loading{text-align:center;padding:2rem;color:#444}
+  .spinner{width:24px;height:24px;border:2px solid rgba(255,255,255,.08);border-top:2px solid #6C63FF;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto .4rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+  .overlay.mostrar{display:block}
+
+  @media (max-width:899px){
+    .topbar{flex-direction:column;gap:.5rem}
+    .top-nav{flex-wrap:wrap;justify-content:center}
+    .container{grid-template-columns:1fr}
+    .calendar-card{grid-column:1}
+    .chart-card{margin-top:.5rem}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1><span>$</span> Flujo de Efectivo</h1>
+  <nav class="top-nav">
+    <a href="/">Dashboard</a>
+    <a class="active" href="/calendario">Calendario</a>
+    <a href="/historial">Historial</a>
+  </nav>
+</div>
+
+<div class="container" id="app">
+  <div class="loading"><div class="spinner"></div><div style="font-size:.75rem;color:#555">Cargando proyección…</div></div>
+</div>
+<div class="overlay" id="overlay" onclick="cerrarDetalle()"></div>
+<div class="detalle-modal" id="detalle"></div>
+
+<script>
+let data = null, mesOffset = 0, chart = null;
+
+async function load() {
+  try {
+    const r = await fetch('/api/calendario?dias=90');
+    data = await r.json();
+    render();
+  } catch(e) {
+    document.getElementById('app').innerHTML = `<div style="text-align:center;padding:2rem;;color:#FF5252;font-size:.85rem">❌ Error: ${e.message}</div>`;
+  }
+}
+
+function fmt(n) {
+  if (n == null || isNaN(n)) return '$0';
+  if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1000) return '$' + Math.round(n).toLocaleString('es-MX');
+  return '$' + n.toFixed(0);
+}
+
+function fmtShort(n) {
+  if (n == null || isNaN(n)) return '$0';
+  if (Math.abs(n) >= 1000) return '$' + (n/1000).toFixed(n >= 10000 ? 0 : 1) + 'k';
+  return '$' + Math.round(n);
+}
+
+function render() {
+  if (!data) return;
+  const hoy = new Date(data.fecha_inicio);
+  const current = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffset, 1);
+  const year = current.getFullYear(), month = current.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+
+  const saldos = {};
+  data.proyeccion.forEach(p => { saldos[p.fecha] = p; });
+
+  const ms = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  let html = '';
+
+  // Hero
+  const ult = data.proyeccion[data.proyeccion.length - 1];
+  const ultSaldo = ult?.saldo || 0;
+  html += `<div class="hero">
+    <div class="hero-label">Efectivo Actual</div>
+    <div class="hero-amount" style="color:${data.saldo_inicial > 50000 ? '#00E676' : data.saldo_inicial > 20000 ? '#FFD600' : '#FF5252'}">${fmt(data.saldo_inicial)}</div>
+    <div class="hero-sub">Hoy ${data.fecha_inicio} · Proyectado a ${data.dias_proyectados}d</div>
+    <div class="hero-footer">
+      <span>Al final: <span style="color:${ultSaldo >= 0 ? '#00E676' : '#FF5252'};font-weight:600">${fmt(ultSaldo)}</span></span>
+      <span>${ultSaldo >= 0 ? '✅ Estable' : '⚠️ Riesgo'}</span>
+    </div>
+  </div>`;
+
+  // Proximos eventos
+  const upcoming = data.proyeccion.filter(p => p.eventos?.length > 0).slice(0, 5);
+  if (upcoming.length > 0) {
+    html += `<div class="timeline"><div class="card" style="border-radius:20px;padding:.85rem">
+      <div class="tl-header">📋 Próximos eventos</div>`;
+    upcoming.forEach(p => {
+      const esHoy = p.fecha === data.fecha_inicio;
+      const dias = Math.round((new Date(p.fecha) - new Date(data.fecha_inicio)) / 86400000);
+      p.eventos.forEach(ev => {
+        const isPlus = ev.includes('Ingreso');
+        const icon = ev.includes('Ingreso') ? '💰' : ev.includes('Hipoteca') ? '🏠' : ev.includes('Carro') ? '🚗' : ev.includes('TC') ? '💳' : ev.includes('MSI') ? '🔄' : ev.includes('Préstamo') ? '🏦' : '📄';
+        const amt = ev.match(/\$[\d,.]+/);
+        const amtStr = amt ? amt[0] : '';
+        const amtClass = isPlus ? 'plus' : 'minus';
+        const bgMap = {'💰':'rgba(0,230,118,.15)','🏠':'rgba(231,76,60,.15)','🚗':'rgba(243,156,18,.15)','💳':'rgba(155,89,182,.15)','🔄':'rgba(155,89,182,.15)','🏦':'rgba(155,89,182,.15)'};
+        const bg = bgMap[icon] || 'rgba(255,255,255,.05)';
+        html += `<div class="tl-item" onclick="verDia('${p.fecha}')">
+          <div class="tl-icon" style="background:${bg}">${icon}</div>
+          <div class="tl-info">
+            <div class="tl-title">${ev.replace(/ \$[\d,.]+/g, '')}</div>
+            <div class="tl-date">${p.fecha} ${esHoy ? '· Hoy' : '· en ' + dias + 'd'}</div>
+          </div>
+          <div class="tl-amount ${amtClass}">${amtStr}</div>
+        </div>`;
+      });
+    });
+    html += `</div></div>`;
+  }
+
+  // Chart
+  html += `<div class="chart-card"><div class="chart-wrap"><canvas id="chart-flow"></canvas></div></div>`;
+
+  // Calendar
+  html += `<div class="calendar-card">
+    <div class="nav">
+      <button onclick="cambiarMes(-1)">‹</button>
+      <span class="mes">${ms[month]} ${year}</span>
+      <button onclick="cambiarMes(1)">›</button>
+    </div>
+    <div class="cal-grid">`;
+  ['D','L','M','M','J','V','S'].forEach(d => { html += `<div class="cal-header">${d}</div>`; });
+  for (let i = 0; i < firstDay; i++) html += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const fechaStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    const info = saldos[fechaStr];
+    const esHoy = fechaStr === data.fecha_inicio;
+    const esFuturo = fechaStr > data.fecha_inicio;
+    const cls = info ? info.estado : '';
+    const saldo = info ? info.saldo : null;
+
+    let dotHtml = '';
+    if (info && info.eventos.length > 0) {
+      dotHtml = '<div class="dots">' + info.eventos.slice(0, 2).map(e => {
+        if (e.includes('Ingreso')) return '<span style="background:#00E676"></span>';
+        if (e.includes('Hipoteca')) return '<span style="background:#E74C3C"></span>';
+        if (e.includes('Carro')) return '<span style="background:#F39C12"></span>';
+        return '<span style="background:#9B59B6"></span>';
+      }).join('') + '</div>';
+    }
+
+    const saldoTxt = saldo !== null ? fmtShort(saldo) : '';
+    html += `<div class="cal-day ${cls}${esFuturo && !info ? ' futuro' : ''}${esHoy ? ' hoy' : ''}" onclick="verDia('${fechaStr}')">
+      <div class="num">${day}</div>
+      ${dotHtml}
+      <div class="saldo-mini" style="color:${saldo > 50000 ? '#00E676' : saldo > 20000 ? '#FFD600' : saldo > 5000 ? '#FF9100' : '#FF5252'}">${saldoTxt}</div>
+    </div>`;
+  }
+  html += `</div></div>`;
+
+  // Legend
+  html += `<div class="legends">
+    <span style="color:#00E676">🟢 Sano</span>
+    <span style="color:#FFD600">🟡 Cuidado</span>
+    <span style="color:#FF9100">🟠 Precaución</span>
+    <span style="color:#FF5252">🔴 Riesgo</span>
+  </div>`;
+
+  document.getElementById('app').innerHTML = html;
+  setTimeout(() => initChart(), 100);
+}
+
+function initChart() {
+  const canvas = document.getElementById('chart-flow');
+  if (!canvas || !data) return;
+  if (chart) chart.destroy();
+
+  const step = Math.ceil(data.proyeccion.length / 12);
+  const labels = data.proyeccion.map((p, i) => i % step === 0 ? p.fecha.slice(5) : '');
+  const vals = data.proyeccion.map(p => p.saldo);
+
+  chart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: vals,
+        borderColor: '#6C63FF',
+        backgroundColor: (ctx) => {
+          const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 140);
+          g.addColorStop(0, 'rgba(108,99,255,.25)');
+          g.addColorStop(1, 'rgba(108,99,255,0)');
+          return g;
+        },
+        fill: true, tension: .35, pointRadius: 0, borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { backgroundColor: '#1a1a2e', titleColor: '#e1e1e6', bodyColor: '#e1e1e6',
+          callbacks: { label: ctx => '$' + Math.round(ctx.raw).toLocaleString('es-MX') } }
+      },
+      scales: {
+        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#555', font: {size:9}, callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+        x: { grid: { display: false }, ticks: { color: '#555', font: {size:8} } }
+      }
+    }
+  });
+}
+
+function cambiarMes(dir) { mesOffset += dir; render(); }
+
+function verDia(fecha) {
+  const info = data?.proyeccion?.find(p => p.fecha === fecha);
+  const el = document.getElementById('detalle');
+  const overlay = document.getElementById('overlay');
+  if (!info) return;
+
+  const estados = {green:'🟢 Sano', yellow:'🟡 Cuidado', orange:'🟠 Precaución', red:'🔴 Riesgo'};
+  const clsColor = info.estado === 'green' ? '#00E676' : info.estado === 'yellow' ? '#FFD600' : info.estado === 'orange' ? '#FF9100' : '#FF5252';
+
+  let eventosHtml = '';
+  if (info.eventos?.length) {
+    info.eventos.forEach(e => {
+      const isPlus = e.includes('Ingreso');
+      eventosHtml += `<div><span>${e}</span><span style="color:${isPlus ? '#00E676' : '#FF5252'}"></span></div>`;
+    });
+  } else {
+    eventosHtml = '<div style="color:#555;font-size:.7rem">Sin eventos programados</div>';
+  }
+
+  el.innerHTML = `
+    <div class="handle"></div>
+    <div class="dm-fecha">${fecha} ${fecha === data.fecha_inicio ? '· Hoy' : ''}</div>
+    <div class="dm-saldo" style="color:${clsColor}">${fmt(info.saldo)}</div>
+    <div style="font-size:.65rem;color:#555">${estados[info.estado] || ''}</div>
+    <div class="dm-eventos">${eventosHtml}</div>
+    <button class="dm-cerrar" onclick="cerrarDetalle()">Cerrar</button>
+  `;
+  el.classList.add('mostrar');
+  overlay.classList.add('mostrar');
+}
+
+function cerrarDetalle() {
+  document.getElementById('detalle').classList.remove('mostrar');
+  document.getElementById('overlay').classList.remove('mostrar');
+}
+
+load();
+</script>
+</body>
+</html>

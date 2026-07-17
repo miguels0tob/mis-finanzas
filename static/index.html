@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Finanzas</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px;-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#e1e1e6;min-height:100vh;padding:0 0 3rem;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;max-width:1280px;margin:0 auto;padding:.7rem 1.25rem}
+  .topbar h1{font-size:1.1rem;font-weight:600;letter-spacing:-.03em;color:#e1e1e6}
+  .topbar h1 span{color:#6C63FF}
+  .topbar h1 small{font-size:.65rem;font-weight:400;color:#555;margin-left:.5rem}
+  .top-nav{display:flex;gap:.35rem}
+  .top-nav a{color:#888;text-decoration:none;padding:.45rem 1rem;border-radius:9999px;font-size:.78rem;font-weight:500;transition:all .15s}
+  .top-nav a:hover{color:#e1e1e6;background:rgba(255,255,255,.06)}
+  .top-nav a.active{color:#fff;background:rgba(108,99,255,.18)}
+
+  .hero{max-width:1280px;margin:.5rem auto 0;padding:0 1.25rem;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1rem;align-items:stretch}
+  .hero-card{background:linear-gradient(145deg,#14141f,#1a1a2e);border-radius:20px;padding:1.25rem;position:relative;overflow:hidden}
+  .hero-card::after{content:'';position:absolute;top:-30%;right:-15%;width:200px;height:200px;background:radial-gradient(circle,rgba(108,99,255,.1),transparent 70%);border-radius:50%}
+  .hero-card.fullspan{grid-column:1/-1;padding:1.5rem}
+  .hero-label{font-size:.65rem;text-transform:uppercase;color:#666;letter-spacing:.08em;font-weight:500}
+  .hero-amount{font-size:2.6rem;font-weight:800;letter-spacing:-.04em;margin:.15rem 0;position:relative}
+  .hero-sub{font-size:.75rem;color:#555}
+  .hero-row{display:flex;gap:2rem;margin-top:.5rem;padding-top:.5rem;border-top:1px solid rgba(255,255,255,.05);font-size:.75rem;color:#666}
+  .hero-row span{display:flex;align-items:center;gap:.35rem}
+
+  .grid{max-width:1280px;margin:1rem auto 0;padding:0 1.25rem;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1rem;align-items:start}
+
+  .card{background:#14141f;border-radius:20px;padding:1rem;overflow:hidden}
+  .card-title{font-size:.7rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.65rem;display:flex;align-items:center;gap:.45rem}
+  .card-title span{flex:1;height:1px;background:rgba(255,255,255,.05)}
+
+  .section-group{background:rgba(20,20,31,.35);border:1px solid rgba(255,255,255,.035);border-radius:24px;padding:1rem;min-height:100%}
+  .section-group.wide{grid-column:span 2}
+  .section-group.full{grid-column:1/-1}
+  .section-group .card-title{font-size:.78rem;margin:0 0 .65rem}
+
+  .balance{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;font-size:.82rem;gap:.5rem}
+  .balance-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .balance-name{color:#999;min-width:70px;font-size:.78rem}
+  .balance-track{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+  .balance-fill{height:100%;border-radius:99px;transition:width .5s}
+  .balance-val{font-weight:600;white-space:nowrap;min-width:68px;text-align:right;font-size:.82rem}
+
+  .row{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.04)}
+  .row:last-child{border:0}
+  .row-label{color:#888}
+  .row-val{font-weight:600}
+  .row-chip{display:inline-block;background:rgba(255,255,255,.06);border-radius:9999px;padding:.1rem .45rem;font-size:.6rem;color:#666;font-weight:500}
+
+  .pill{display:inline-block;background:rgba(255,255,255,.06);border-radius:9999px;padding:.15rem .5rem;font-size:.6rem;color:#888;font-weight:500}
+
+  .timeline{position:relative;padding-left:1.2rem}
+  .timeline::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:rgba(255,255,255,.06);border-radius:2px}
+  .tl-item{position:relative;padding:.35rem 0 .4rem}
+  .tl-item::before{content:'';position:absolute;left:-1.2rem;top:.6rem;width:8px;height:8px;border-radius:50%;border:2px solid #6C63FF;background:#14141f}
+  .tl-item.urgent::before{border-color:#FF5252;background:#FF5252}
+  .tl-item.today::before{border-color:#00E676;background:#00E676}
+  .tl-content{display:flex;justify-content:space-between;align-items:center;font-size:.82rem}
+  .tl-label{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+  .tl-tag{display:inline-block;font-size:.6rem;padding:.12rem .45rem;border-radius:9999px;font-weight:600}
+  .tl-days{font-size:.65rem;color:#555}
+
+  .tx-row{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem}
+  .tx-row:last-child{border:0}
+  .tx-info{flex:1;min-width:0}
+  .tx-desc{font-weight:600;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx-meta{font-size:.6rem;color:#555;margin-top:2px}
+  .tx-amount{font-weight:700;white-space:nowrap;margin-left:.5rem;font-size:.8rem}
+
+  .gasto-bar{display:flex;align-items:center;gap:.45rem;padding:.3rem 0;font-size:.78rem}
+  .gasto-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .gasto-name{color:#999;min-width:65px;font-size:.75rem}
+  .gasto-track{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+  .gasto-fill{height:100%;border-radius:99px}
+  .gasto-val{font-weight:600;white-space:nowrap;min-width:55px;text-align:right;font-size:.78rem}
+  .gasto-pct{font-size:.58rem;color:#555;min-width:28px;text-align:right}
+
+  .msi-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.55rem}
+  .msi-kpi{background:rgba(255,255,255,.03);border:1px solid rgba(124,77,255,.14);border-radius:14px;padding:.5rem .4rem;text-align:center}
+  .msi-kpi .k{font-size:.55rem;color:#666;text-transform:uppercase;letter-spacing:.04em}
+  .msi-kpi .v{font-size:.85rem;font-weight:800;color:#b388ff;margin-top:.1rem}
+  .msi-card{background:rgba(255,255,255,.02);border-radius:14px;padding:.6rem .7rem;margin-bottom:.45rem;border:1px solid rgba(255,255,255,.04)}
+  .msi-head{display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start}
+  .msi-title{font-size:.8rem;font-weight:700;line-height:1.2}
+  .msi-meta{font-size:.58rem;color:#666;margin-top:.15rem}
+  .msi-pay{text-align:right;white-space:nowrap;font-size:.85rem;font-weight:800}
+  .msi-pay small{display:block;font-size:.55rem;color:#666;font-weight:500;margin-top:.05rem}
+  .msi-progress{height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;margin:.5rem 0 .25rem}
+  .msi-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7C4DFF,#E040FB)}
+  .msi-foot{display:flex;justify-content:space-between;color:#777;font-size:.6rem}
+
+  .chart-wrap{height:140px;margin:.3rem 0}
+
+  .chip{display:inline-block;background:rgba(255,255,255,.06);border-radius:9999px;padding:.12rem .45rem;font-size:.6rem;color:#666;font-weight:500}
+  .empty{text-align:center;color:#3a3a3a;padding:.8rem;font-size:.75rem}
+  .loading{text-align:center;padding:2rem;color:#444}
+  .spinner{width:24px;height:24px;border:2px solid rgba(255,255,255,.08);border-top:2px solid #6C63FF;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto .4rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .nav-links{display:flex;gap:.6rem;margin-top:.5rem;grid-column:1/-1}
+  .nav-links a{flex:1;text-align:center;padding:.6rem;font-size:.8rem;color:#b8b5ff;text-decoration:none;background:rgba(20,20,31,.5);border:1px solid rgba(108,99,255,.15);border-radius:9999px;font-weight:600;transition:all .15s}
+  .nav-links a:hover{background:rgba(108,99,255,.12)}
+
+  .health{display:flex;align-items:center;justify-content:center;gap:.4rem;border-radius:9999px;padding:.35rem .7rem;font-size:.7rem;font-weight:600;margin:.4rem auto 0;width:fit-content}
+
+  @media (max-width:899px){
+    .hero{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .topbar{flex-direction:column;gap:.5rem}
+    .top-nav{flex-wrap:wrap;justify-content:center}
+    .section-group.wide{grid-column:1}
+    .section-group.full{grid-column:1}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1><span>$</span> Mis Finanzas <small id="mes-actual">—</small></h1>
+  <nav class="top-nav">
+    <a class="active" href="/">Dashboard</a>
+    <a href="/calendario">Calendario</a>
+    <a href="/historial">Historial</a>
+  </nav>
+</div>
+
+<div class="hero" id="hero-section"></div>
+<div class="grid" id="app">
+  <div class="loading"><div class="spinner"></div><div style="font-size:.75rem;color:#555">Cargando…</div></div>
+</div>
+
+<script>
+let chartFlow = null;
+
+async function loadDashboard() {
+  try {
+    const r = await fetch('/api/dashboard');
+    const data = await r.json();
+    render(data);
+  } catch(e) {
+    document.getElementById('app').innerHTML = `<div class="empty">❌ Error: ${e.message}</div>`;
+  }
+}
+
+function fmt(n) {
+  if (n == null || isNaN(n)) return '$0';
+  if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+  return '$' + Math.round(n).toLocaleString('es-MX');
+}
+
+function render(d) {
+  document.getElementById('mes-actual').textContent = d.mes;
+  const cf = d.cashflow || {};
+  const ef = cf.efectivo_actual || 0;
+  const comp = cf.total_comprometido || 0;
+  const libre = cf.efectivo_libre || 0;
+  const sup = cf.superavit_mensual || 0;
+  const tarjetas = d.proximas_tarjetas || [];
+
+  // ── HERO ──
+  const libreCls = libre >= 0 ? 'color:#00E676' : 'color:#FF5252';
+  let heroHtml = `<div class="hero-card fullspan">
+    <div class="hero-label">Efectivo Disponible</div>
+    <div class="hero-amount" style="${libreCls}">${fmt(libre)}</div>
+    <div class="hero-sub">${fmt(ef)} en cuentas − ${fmt(comp)} comprometido</div>
+    <div class="hero-row">
+      <span>💰 Ingreso: ${fmt(cf.ingreso_mensual || 0)}/mes</span>
+      <span style="${sup >= 0 ? 'color:#00E676' : 'color:#FF5252'}">${sup >= 0 ? '+' : ''}${fmt(sup)}/mes</span>
+    </div>
+    ${sup >= 0
+      ? `<div class="health" style="background:rgba(0,230,118,.1);color:#00E676">✅ Buen ritmo — ahorras ${fmt(sup)}/mes</div>`
+      : `<div class="health" style="background:rgba(255,82,82,.1);color:#FF5252">⚠️ Gastas más de lo que ganas · Te quedan ${cf.meses_hasta_cero || '—'} meses</div>`}
+  </div>`;
+  document.getElementById('hero-section').innerHTML = heroHtml;
+
+  let html = '';
+
+  // ── CUENTAS ──
+  const maxSaldo = Math.max(...d.cuentas.map(c => c.saldo), 1);
+  html += `<div class="section-group"><div class="card-title">🏦 Cuentas <span></span></div>`;
+  d.cuentas.forEach(c => {
+    const pct = Math.round((c.saldo / maxSaldo) * 100);
+    html += `<div class="balance">
+      <span class="balance-dot" style="background:${c.color}"></span>
+      <span class="balance-name">${c.nombre}</span>
+      <div class="balance-track"><div class="balance-fill" style="width:${pct}%;background:${c.color}"></div></div>
+      <span class="balance-val" style="color:${c.color}">${fmt(c.saldo)}</span>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // ── PRÓXIMOS PAGOS ──
+  if (tarjetas.length > 0) {
+    html += `<div class="section-group"><div class="card-title">💳 Próximos Pagos <span></span></div><div class="timeline">`;
+    tarjetas.forEach(t => {
+      // Skip tarjetas that have been paid (pagado=true)
+      if (t.pagado) return;
+      const cls = t.dias_para_pago <= 3 ? 'urgent' : (t.dias_para_pago <= 7 ? 'today' : '');
+      const isGF = t.tipo === 'gasto_fijo';
+      const icon = isGF ? '🏠' : '💳';
+      const payColor = t.color || (isGF ? '#FFB74D' : '#E74C3C');
+      const diasText = t.dias_para_pago > 0 ? 'en ' + t.dias_para_pago + 'd' : '📍Hoy';
+      const dataAttrs = `data-tipo="${t.tipo}" data-id="${t.id}" data-monto="${t.total_pagar}" data-nombre="${t.nombre}"`;
+      html += `<div class="tl-item ${cls}">
+        <div class="tl-content">
+          <div class="tl-label">
+            <span>${icon} ${t.nombre}</span>
+            <span class="tl-tag" style="background:${payColor}22;color:${payColor}">${t.total_pagar > 0 ? fmt(t.total_pagar) : '$0'}</span>
+          </div>
+          <span class="tl-days">${diasText}</span>
+        </div>
+        <button class="pay-btn" ${dataAttrs} style="margin-top:.25rem;font-size:.6rem;padding:.15rem .5rem;border-radius:9999px;border:1px solid rgba(255,255,255,.1);background:rgba(0,230,118,.08);color:#00E676;cursor:pointer;font-weight:600;transition:all .15s;width:100%;text-align:center"
+          onclick="payItem(this)">✅ Marcar como pagado</button>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // ── DATA FOR RESUMEN — FULLY DYNAMIC ──
+  const estimadosProximoCorte = d.estimados_proximo_corte || [];
+  const pagosProgramados = d.pagos_programados || [];
+  const gastosFijos = d.desglose_gastos_fijos || d.gastos_fijos || [];
+  const totalGF = d.gastos_fijos_totales || 0;
+  const pagosNoAplicados = pagosProgramados.filter(p => !p.aplicado);
+  const totalCortesPendientes = pagosNoAplicados.reduce((s, p) => s + p.monto, 0);
+  const cardColors = {
+    'Banregio Platino': '#6C63FF',
+    'Scotiabank': '#E30022',
+  };
+  (d.tarjetas || []).forEach(t => { if (!cardColors[t.nombre]) cardColors[t.nombre] = t.color; });
+
+  // ── RESUMEN ──
+  html += `<div class="section-group wide"><div class="card-title">📊 Resumen <span></span></div>
+    <div class="card" style="border-radius:16px;padding:.85rem">`;
+
+  // Cortes anteriores pendientes
+  if (pagosNoAplicados.length > 0) {
+    const label = pagosNoAplicados.length > 1 ? '📋 Cortes anteriores' : '📋 Corte anterior';
+    html += `<div class="row">
+      <span class="row-label">${label}</span>
+      <span class="row-val" style="color:#FF5252">${fmt(totalCortesPendientes)}</span>
+    </div>`;
+    pagosNoAplicados.forEach(p => {
+      const c = cardColors[p.tarjeta_nombre] || '#888';
+      html += `<div style="font-size:.6rem;color:#555;text-align:right;margin:-.2rem 0 .2rem"><span style="color:${c}">●</span> ${p.tarjeta_nombre || p.concepto} — ${fmt(p.monto)}</div>`;
+    });
+  }
+
+  // Each card's estimate from estimados_proximo_corte
+  const palette = ['#6C63FF', '#E30022', '#F39C12', '#2ECC71', '#E74C3C', '#9B59B6', '#00BCD4', '#FF4081'];
+  estimadosProximoCorte.forEach((e, idx) => {
+    const c = cardColors[e.tarjeta_nombre] || palette[idx % palette.length];
+    const bg = c + '18';
+    const shortName = e.tarjeta_nombre.split(' ')[0];
+
+    html += `<div style="margin:.5rem 0 .25rem;font-size:.65rem;font-weight:600;color:${c};text-transform:uppercase;letter-spacing:.05em">${e.tarjeta_nombre}</div>`;
+
+    if (e.periodo_actual > 0) {
+      html += `<div class="row"><span class="row-label">Periodo actual <span class="pill">sin MSI</span></span><span style="font-weight:600;color:#FFB74D">${fmt(e.periodo_actual)}</span></div>`;
+    } else {
+      html += `<div class="row"><span class="row-label">Periodo actual</span><span style="color:#555">$0</span></div>`;
+    }
+
+    if (e.msi_pd > 0) {
+      html += `<div class="row"><span class="row-label">MSI / PD del mes</span><span style="font-weight:600;color:#b388ff">${fmt(e.msi_pd)}</span></div>`;
+    }
+
+    if (e.total_estimado > 0) {
+      html += `<div class="row" style="background:${bg};border-radius:12px;padding:.5rem .6rem;margin:.45rem 0;border:0">
+        <span style="font-weight:700;color:${c}">Total ciclo ${shortName}</span>
+        <span style="font-weight:800;color:${c}">${fmt(e.total_estimado)}</span>
+      </div>`;
+      if (e.fecha_pago_estimada) {
+        html += `<div style="font-size:.6rem;color:#555;text-align:right;margin:-.35rem 0 .35rem">Pago aprox ${e.fecha_pago_estimada}</div>`;
+      }
+    }
+  });
+
+  // Gastos fijos con desglose
+  const gfIcon = g => (g.nombre || '').toLowerCase().includes('casa') || (g.nombre || '').toLowerCase().includes('hipo') ? '🏠' : '🚗';
+  if (gastosFijos.length > 0) {
+    html += `<div class="row" style="margin-top:.3rem"><span class="row-label">🏠 Gastos fijos</span><span class="row-val">${fmt(totalGF)}</span></div>`;
+    gastosFijos.forEach(gf => {
+      html += `<div style="font-size:.6rem;color:#555;text-align:right;margin:-.2rem 0 .2rem">${gfIcon(gf)} ${gf.nombre}: ${fmt(gf.monto)}</div>`;
+    });
+  }
+
+  // Totals
+  const periodoActualTotal = estimadosProximoCorte.reduce((s, e) => s + (e.periodo_actual || 0), 0);
+  const msiTotal = estimadosProximoCorte.reduce((s, e) => s + (e.msi_pd || 0), 0);
+  const comprometido = totalCortesPendientes + periodoActualTotal + msiTotal + totalGF;
+  const efectivoLibre = ef - comprometido;
+
+  html += `<div style="border-top:1px solid rgba(108,99,255,.2);margin:.5rem 0 .35rem"></div>
+  <div class="row" style="font-weight:700;font-size:.9rem">
+    <span style="color:#FFB74D">Total comprometido</span>
+    <span style="color:#FFB74D">${fmt(comprometido)}</span>
+  </div>
+  <div style="border-top:1px solid rgba(255,255,255,.06);margin:.4rem 0 .35rem"></div>
+  <div class="row" style="font-weight:800;font-size:.95rem">
+    <span style="color:${efectivoLibre >= 0 ? '#00E676' : '#FF5252'}">Efectivo libre</span>
+    <span style="color:${efectivoLibre >= 0 ? '#00E676' : '#FF5252'}">${fmt(efectivoLibre)}</span>
+  </div>`;
+
+  html += `</div></div>`;
+
+  // ── DESGLOSE MSI ──
+  if (d.compras_msi && d.compras_msi.length > 0) {
+    const msiItems = [...d.compras_msi].sort((a,b) => {
+      if (a.tarjeta !== b.tarjeta) return a.tarjeta.localeCompare(b.tarjeta);
+      return (b.pago_mensual || 0) - (a.pago_mensual || 0);
+    });
+    const msiMensual = msiItems.reduce((s,m) => s + (m.pago_mensual || 0), 0);
+    const msiPendiente = msiItems.reduce((s,m) => s + (m.saldo_pendiente || ((m.pago_mensual || 0) * (m.cuotas_restantes || 0))), 0);
+    const msiPorTarjeta = {};
+    msiItems.forEach(m => { msiPorTarjeta[m.tarjeta] = (msiPorTarjeta[m.tarjeta] || 0) + (m.pago_mensual || 0); });
+
+    html += `<div class="section-group wide"><div class="card-title">🔄 MSI / Pagos Diferidos <span></span></div>
+      <div class="card" style="border-radius:16px;padding:.85rem">
+        <div class="msi-summary">
+          <div class="msi-kpi"><div class="k">Mensual</div><div class="v">${fmt(msiMensual)}</div></div>
+          <div class="msi-kpi"><div class="k">Pendiente</div><div class="v">${fmt(msiPendiente)}</div></div>
+          <div class="msi-kpi"><div class="k">Activos</div><div class="v">${msiItems.length}</div></div>
+        </div>`;
+
+    Object.entries(msiPorTarjeta).forEach(([tarjeta, monto]) => {
+      html += `<div class="row" style="padding:.2rem 0"><span class="row-label">${tarjeta}</span><span style="font-weight:600;color:#b388ff">${fmt(monto)}/mes</span></div>`;
+    });
+    html += `</div>`;
+
+    msiItems.forEach(m => {
+      const pagadas = m.cuotas_pagadas ?? (m.cuotas_totales - m.cuotas_restantes);
+      const actual = m.cuota_actual ?? (pagadas + 1);
+      const pct = Math.max(0, Math.min(100, Math.round((pagadas / Math.max(m.cuotas_totales, 1)) * 100)));
+      const pendiente = m.saldo_pendiente || ((m.pago_mensual || 0) * (m.cuotas_restantes || 0));
+      const isPD = (m.descripcion || '').toLowerCase().includes('pago') || (m.descripcion || '').toLowerCase().includes('pd');
+      html += `<div class="msi-card">
+        <div class="msi-head">
+          <div>
+            <div class="msi-title">${isPD ? '🏦 ' : '🔄 '}${m.descripcion}</div>
+            <div class="msi-meta">${m.tarjeta} · cuota ${actual}/${m.cuotas_totales}</div>
+          </div>
+          <div class="msi-pay">${fmt(m.pago_mensual)}<small>/mes</small></div>
+        </div>
+        <div class="msi-progress"><div class="msi-fill" style="width:${pct}%"></div></div>
+        <div class="msi-foot"><span>Restan ${m.cuotas_restantes} cuotas</span><span>Pendiente ${fmt(pendiente)}</span></div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // ── GASTOS POR CATEGORIA ──
+  const g = d.desglose_gastos || {};
+  if (g.categorias && Object.keys(g.categorias).length > 0) {
+    const maxCat = Math.max(...Object.values(g.categorias), 1);
+    const totalGasto = g.total_gasto || 1;
+    const colorMap = {Vivienda:'#E74C3C',Transporte:'#F39C12','Deudas (Préstamo)':'#9B59B6',MSI:'#8E44AD',Comida:'#2ECC71',Compras:'#3498DB',Supermercado:'#1ABC9C',Gasolina:'#E67E22',Servicios:'#34495E',Suscripciones:'#7F8C8D',Tienda:'#95A5A6',Mascotas:'#1ABC9C',Hogar:'#16A085',Viajes:'#E040FB',Salud:'#00BCD4',Regalos:'#FF4081',Envios:'#607D8B'};
+    html += `<div class="section-group full"><div class="card-title">📊 Gastos por Categoría <span></span></div>`;
+    Object.entries(g.categorias).slice(0, 8).forEach(([cat, val]) => {
+      const pct = Math.round((val / totalGasto) * 100);
+      const barPct = Math.round((val / maxCat) * 100);
+      const color = colorMap[cat] || '#6C63FF';
+      html += `<div class="gasto-bar">
+        <span class="gasto-dot" style="background:${color}"></span>
+        <span class="gasto-name">${cat}</span>
+        <div class="gasto-track"><div class="gasto-fill" style="width:${barPct}%;background:${color}"></div></div>
+        <span class="gasto-val" style="color:${color}">${fmt(val)}</span>
+        <span class="gasto-pct">${pct}%</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // ── ÚLTIMOS MOVIMIENTOS ──
+  if (d.ultimas_transacciones && d.ultimas_transacciones.length > 0) {
+    html += `<div class="section-group wide"><div class="card-title">🕐 Últimos Movimientos <span></span></div>`;
+    d.ultimas_transacciones.slice(0, 12).forEach(t => {
+      const isCredit = t.monto > 0 && (t.categoria === 'Devolucion' || t.descripcion.includes('DEVOLUCION'));
+      html += `<div class="tx-row">
+        <div class="tx-info">
+          <div class="tx-desc">${t.descripcion}</div>
+          <div class="tx-meta">${t.tarjeta} · ${t.categoria} · ${t.fecha}</div>
+        </div>
+        <div class="tx-amount" style="color:${isCredit ? '#00E676' : '#FF5252'}">${isCredit ? '+' : ''}${fmt(t.monto)}</div>
+      </div>`;
+    });
+    if (d.ultimas_transacciones.length > 12) {
+      html += `<div style="text-align:center;font-size:.65rem;color:#555;padding:.25rem">+${d.ultimas_transacciones.length - 12} más</div>`;
+    }
+    html += `</div>`;
+  }
+
+  // ── LINKS ──
+  html += `<div class="nav-links">
+    <a href="/calendar">📅 Calendario de Flujo →</a>
+    <a href="/historial">📋 Historial Completo →</a>
+  </div>`;
+
+  html += `<div style="text-align:center;color:#3a3a3a;font-size:.6rem;padding:.5rem;margin-top:.3rem;grid-column:1/-1">🚀 Cash Flow Real — datos gestionados por Hermes</div>`;
+
+  document.getElementById('app').innerHTML = html;
+  setTimeout(() => initCharts(cf), 100);
+}
+
+function initCharts(cf) {
+  const canvas = document.getElementById('chart-flow');
+  if (!canvas || !cf.proyeccion || cf.proyeccion.length < 2) return;
+  if (chartFlow) chartFlow.destroy();
+  const labels = cf.proyeccion.map(p => p.mes_nombre);
+  const data = cf.proyeccion.map(p => p.saldo);
+  chartFlow = new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Saldo', data, borderColor: '#6C63FF', backgroundColor: 'rgba(108,99,255,.08)', fill: true, tension: .3, pointBackgroundColor: data.map(v => v >= 0 ? '#00E676' : '#FF5252'), pointBorderColor: data.map(v => v >= 0 ? '#00E676' : '#FF5252'), borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '$' + Math.round(ctx.raw).toLocaleString('es-MX') } } }, scales: { y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#555', callback: v => '$' + v.toLocaleString() } }, x: { grid: { display: false }, ticks: { color: '#666', font: { size: 10 } } } } }
+  });
+}
+
+// ── PAY ITEM FUNCTION ──
+async function payItem(btn) {
+  const tipo = btn.dataset.tipo;
+  const id = btn.dataset.id;
+  const monto = parseFloat(btn.dataset.monto);
+  const nombre = btn.dataset.nombre;
+  
+  btn.disabled = true;
+  btn.textContent = '⏳ Procesando...';
+  
+  try {
+    const r = await fetch('/api/marcar-pagado', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, id: parseInt(id), monto, nombre })
+    });
+    const res = await r.json();
+    if (res.status === 'ok') {
+      btn.textContent = '✅ Pagado';
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'default';
+      btn.onclick = null;
+      // Reload dashboard after 1s
+      setTimeout(loadDashboard, 1000);
+    } else {
+      btn.textContent = '❌ Error: ' + (res.message || 'desconocido');
+      btn.disabled = false;
+    }
+  } catch(e) {
+    btn.textContent = '❌ Error de conexión';
+    btn.disabled = false;
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

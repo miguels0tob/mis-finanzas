@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historial</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px;-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#e1e1e6;min-height:100vh;padding:0 0 3rem;-webkit-font-smoothing:antialiased}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;max-width:1280px;margin:0 auto;padding:.7rem 1.25rem}
+  .topbar h1{font-size:1.1rem;font-weight:600;letter-spacing:-.03em;color:#e1e1e6}
+  .topbar h1 span{color:#6C63FF}
+  .top-nav{display:flex;gap:.35rem}
+  .top-nav a{color:#888;text-decoration:none;padding:.45rem 1rem;border-radius:9999px;font-size:.78rem;font-weight:500;transition:all .15s}
+  .top-nav a:hover{color:#e1e1e6;background:rgba(255,255,255,.06)}
+  .top-nav a.active{color:#fff;background:rgba(108,99,255,.18)}
+
+  .container{max-width:1280px;margin:1rem auto 0;padding:0 1.25rem}
+
+  .filtros{display:flex;gap:.5rem;margin:.25rem 0 .65rem;flex-wrap:wrap}
+  .filtros input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:9999px;padding:.55rem .85rem;color:#e1e1e6;font-size:.82rem;min-width:0;outline:0}
+  .filtros input:focus{border-color:#6C63FF}
+  .filtros input::placeholder{color:#555}
+  .filtros select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:9999px;padding:.55rem .85rem;color:#e1e1e6;font-size:.78rem;outline:0;cursor:pointer}
+  .filtros select:focus{border-color:#6C63FF}
+
+  .resumen{display:flex;justify-content:space-between;background:#14141f;border-radius:16px;padding:.65rem 1rem;margin-bottom:.55rem;font-size:.82rem}
+  .resumen .label{color:#888}
+  .resumen .val{font-weight:600}
+
+  .corte-header{background:rgba(20,20,31,.5);border:1px solid rgba(255,255,255,.04);border-radius:16px;padding:.65rem .85rem;margin:.6rem 0 .35rem;display:flex;justify-content:space-between;align-items:center;border-left:3px solid #6C63FF}
+  .corte-header .corte-tit{font-size:.78rem;font-weight:600;color:#aaa}
+  .corte-header .corte-total{font-size:.9rem;font-weight:700}
+  .corte-header .corte-detalle{font-size:.62rem;color:#555;margin-top:2px}
+
+  .fecha-grupo{font-size:.65rem;font-weight:600;color:#555;padding:.25rem 0 .1rem;margin-top:.2rem}
+
+  .tx-row{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem}
+  .tx-row:last-child{border:0}
+  .tx-info{flex:1;min-width:0}
+  .tx-desc{font-weight:600;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx-meta{font-size:.6rem;color:#555;margin-top:2px}
+  .tx-amount{font-weight:700;white-space:nowrap;margin-left:.5rem;font-size:.8rem}
+
+  .badge{display:inline-block;font-size:.55rem;padding:.08rem .35rem;border-radius:9999px;background:rgba(255,255,255,.06);color:#888;margin-left:.3rem;font-weight:500}
+
+  .nav-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem}
+  .nav-actions a{padding:.55rem 1.1rem;font-size:.8rem;color:#b8b5ff;text-decoration:none;background:rgba(20,20,31,.5);border:1px solid rgba(108,99,255,.15);border-radius:9999px;font-weight:600;transition:all .15s}
+  .nav-actions a:hover{background:rgba(108,99,255,.12)}
+
+  .loading{text-align:center;padding:2rem;color:#444}
+  .spinner{width:24px;height:24px;border:2px solid rgba(255,255,255,.08);border-top:2px solid #6C63FF;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto .4rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .error{text-align:center;color:#FF5252;padding:2rem;font-size:.85rem}
+  .vacio{text-align:center;color:#444;padding:2rem;font-size:.8rem}
+
+  @media (max-width:899px){
+    .topbar{flex-direction:column;gap:.5rem}
+    .top-nav{flex-wrap:wrap;justify-content:center}
+    .nav-actions{justify-content:center}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1><span>$</span> Historial Completo</h1>
+  <nav class="top-nav">
+    <a href="/">Dashboard</a>
+    <a href="/calendario">Calendario</a>
+    <a class="active" href="/historial">Historial</a>
+  </nav>
+</div>
+
+<div class="container">
+  <div class="filtros">
+    <input id="search" placeholder="Buscar…" oninput="render()">
+    <select id="catFilter" onchange="render()">
+      <option value="">Todas</option>
+    </select>
+  </div>
+  <div class="resumen">
+    <span><span class="label">Mostrando </span><span class="val" id="count">0</span></span>
+    <span><span class="label">Total: </span><span class="val" id="total">$0</span></span>
+  </div>
+  <div id="list" class="loading"><div class="spinner"></div>Cargando…</div>
+  <div class="nav-actions">
+    <a href="/">← Dashboard</a>
+    <a href="/calendar">📅 Calendario</a>
+  </div>
+</div>
+
+<script>
+let data = [];
+
+async function load() {
+  try {
+    const r = await fetch('/api/historial/completo');
+    data = await r.json();
+    const cats = [...new Set(data.map(t => t.categoria))].sort();
+    const sel = document.getElementById('catFilter');
+    cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+    render();
+  } catch(e) {
+    document.getElementById('list').innerHTML = `<div class="error">❌ Error: ${e.message}</div>`;
+  }
+}
+
+function fmt(n) {
+  if (n == null || isNaN(n)) return '$0';
+  return '$' + Math.round(n).toLocaleString('es-MX');
+}
+function fmtAbs(n) {
+  if (n == null || isNaN(n)) return '$0';
+  return '$' + Math.round(Math.abs(n)).toLocaleString('es-MX');
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const cat = document.getElementById('catFilter').value;
+  const el = document.getElementById('list');
+
+  let filtered = data.filter(t => {
+    if (cat && t.categoria !== cat) return false;
+    if (q && !t.descripcion.toLowerCase().includes(q) && !t.categoria.toLowerCase().includes(q) && !t.cuenta?.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('count').textContent = filtered.length;
+  document.getElementById('total').textContent = fmt(filtered.reduce((s,t) => {
+    const isRefund = t.categoria === 'Devolucion' || (t.descripcion || '').includes('DEVOLUCION');
+    return s + (isRefund ? 0 : Math.abs(t.monto || 0));
+  }, 0));
+
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="vacio">Sin resultados</div>';
+    return;
+  }
+
+  // Sort by fecha DESC, then by id DESC
+  filtered.sort((a, b) => {
+    if (b.fecha !== a.fecha) return (b.fecha || '').localeCompare(a.fecha || '');
+    return (b.id || 0) - (a.id || 0);
+  });
+
+  let html = '';
+
+  // Group by day
+  const byDay = {};
+  filtered.forEach(t => {
+    const day = t.fecha || 'Sin fecha';
+    if (!byDay[day]) byDay[day] = [];
+    byDay[day].push(t);
+  });
+
+  Object.keys(byDay).sort().reverse().forEach(fecha => {
+    if (fecha === 'Sin fecha') return;
+    const items = byDay[fecha];
+    const ciclos = [...new Set(items.filter(t => t.mes_cierre).map(t => t.mes_cierre))];
+    const cicloLabel = ciclos.length ? ` · Corte ${ciclos.sort().reverse().join(', ')}` : '';
+    
+    html += `<div class="fecha-grupo" style="font-size:.78rem;font-weight:600;color:#888;padding:.5rem 0 .2rem;margin-top:.4rem">${fecha}<span class="badge">${cicloLabel}</span></div>`;
+    
+    items.forEach(t => {
+      const isCredit = t.categoria === 'Devolucion' || t.descripcion.includes('DEVOLUCION') || t.tipo === 'ingreso';
+      const isMSI = t.tipo === 'msi';
+      const isPrestamo = t.tipo === 'prestamo';
+      const isPago = t.tipo === 'pago_programado';
+      let color = '#FF5252';
+      let signo = '';
+      if (isCredit) { color = '#00E676'; signo = '+'; }
+      else if (isMSI) color = '#b388ff';
+      else if (isPrestamo) color = '#E74C3C';
+      else if (isPago) color = '#FF9100';
+      html += `<div class="tx-row">
+        <div class="tx-info">
+          <div class="tx-desc">${t.descripcion} <span class="badge">${t.categoria}</span></div>
+          <div class="tx-meta">${t.cuenta || ''}</div>
+        </div>
+        <div class="tx-amount" style="color:${color}">${signo}${fmtAbs(t.monto)}</div>
+      </div>`;
+    });
+  });
+
+  // Items without date
+  if (byDay['Sin fecha']) {
+    html += `<div class="fecha-grupo" style="color:#555;padding:.5rem 0 .2rem;margin-top:.4rem">Sin fecha</div>`;
+    byDay['Sin fecha'].forEach(t => {
+      html += `<div class="tx-row"><div class="tx-info"><div class="tx-desc">${t.descripcion} <span class="badge">${t.categoria}</span></div><div class="tx-meta">${t.cuenta || ''}</div></div><div class="tx-amount" style="color:#FF5252">${fmtAbs(t.monto)}</div></div>`;
+    });
+  }
+
+  el.innerHTML = html;
+}
+
+load();
+</script>
+</body>
+</html>
