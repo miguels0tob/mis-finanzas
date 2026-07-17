@@ -486,35 +486,39 @@ def get_estimados_proximo_corte():
 
     estimados = []
     for t in tarjetas:
-        # Periodo actual: cargos regulares, NO incluye PD, Cancel MSI ni devoluciones
-        # SÍ incluye MSI (el PDF los lista dentro de "Cargos regulares (no a meses)")
+        # Periodo actual: todos los cargos positivos (incluye MSI, Cancel MSI, PD capital)
+        # PERO excluye devoluciones y las lineas de intereses/IVA del PD
+        # (porque esos van en msi_pd)
         conn2 = get_conn()
         periodo_actual = conn2.execute("""
-            SELECT COALESCE(SUM(CASE 
-                WHEN categoria IN ('Devolucion', 'Cancelacion MSI') OR monto < 0 
-                OR descripcion LIKE '%INT. DE%PD%'
-                OR descripcion LIKE '%IVA INT%PD%' OR descripcion LIKE '%PD (%'
-                OR descripcion LIKE '%PAGOS DIFERIDOS%'
-                THEN 0 ELSE monto END), 0)
+            SELECT COALESCE(SUM(monto), 0)
             FROM transacciones_tc
-            WHERE mes_cierre = ? AND tarjeta_id = ?
-        """, (mes, t["id"])).fetchone()[0]
+            WHERE tarjeta_id = ? AND mes_cierre = ? AND monto > 0
+            AND categoria != 'Devolucion'
+            AND descripcion NOT LIKE '%INT. DE%PD%'
+            AND descripcion NOT LIKE '%IVA INT%PD%'
+            AND (descripcion NOT LIKE '%PD (%' OR descripcion LIKE '%PD (%')
+        """, (t["id"], mes)).fetchone()[0]
         conn2.close()
 
-        # MSI/PD: suma de pagos mensuales de la tabla compras_msi
+        # MSI/PD: pagos mensuales de la tabla compras_msi
         msi_pd = get_total_msi_por_tarjeta(t["id"])
 
-        # Intereses e IVA del PD que están en transacciones_tc pero NO en compras_msi
+        # Intereses/IVA del PD (están fuera del periodo_actual, se suman aquí)
         conn3 = get_conn()
-        intereses_iva = conn3.execute("""
+        int_iva = conn3.execute("""
             SELECT COALESCE(SUM(monto), 0)
             FROM transacciones_tc
             WHERE tarjeta_id = ? AND mes_cierre = ?
             AND (descripcion LIKE '%INT. DE%PD%' OR descripcion LIKE '%IVA INT%PD%')
+            AND monto > 0
         """, (t["id"], mes)).fetchone()[0]
         conn3.close()
 
-        msi_pd_total = round(msi_pd + intereses_iva, 2)
+        # La fórmula que replica el PDF:
+        # Total = (cargos regulares - intereses/IVA en periodo) + MSI/PD + intereses/IVA
+        # = cargos_regulares + msi_pd (que ya tiene int/iva incluidos)
+        msi_pd_total = round(msi_pd, 2)
         total = round(periodo_actual + msi_pd_total, 2)
 
         if total <= 0:
